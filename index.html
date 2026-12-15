@@ -173,10 +173,14 @@
 
   <!-- Navegação por Abas (Desktop + Mobile) -->
   <nav class="max-w-6xl mx-auto px-3 sm:px-6 pt-3">
-    <div class="grid grid-cols-4 gap-1.5 sm:gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800/90">
-      <button data-tab="checklist" class="nav-tab-btn tab-active flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl border border-transparent text-xs sm:text-sm font-semibold transition">
+    <div class="grid grid-cols-5 gap-1 sm:gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800/90">
+      <button data-tab="checklist" class="nav-tab-btn tab-active flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-1 sm:px-2 rounded-xl border border-transparent text-[11px] sm:text-sm font-semibold transition">
         <i data-lucide="check-square" class="w-4 h-4"></i>
         <span>Pagamentos</span>
+      </button>
+      <button data-tab="extras" class="nav-tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-1 sm:px-2 rounded-xl border border-transparent text-slate-400 hover:text-slate-200 text-[11px] sm:text-sm font-semibold transition">
+        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        <span>Avulsos</span>
       </button>
       <button data-tab="dashboard" class="nav-tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl border border-transparent text-slate-400 hover:text-slate-200 text-xs sm:text-sm font-semibold transition">
         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
@@ -197,7 +201,7 @@
   <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 safe-bottom space-y-5">
 
     <!-- Faixa Resumo Instantâneo do Mês Selecionado -->
-    <section id="quickSummaryStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></section>
+    <section id="quickSummaryStrip" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4"></section>
 
     <!-- ABA 1: CHECKLIST DE PAGAMENTOS DO MÊS -->
     <section id="tab-checklist" class="tab-panel space-y-4">
@@ -219,8 +223,41 @@
       <div id="debtsListContainer" class="space-y-2.5"></div>
     </section>
 
+    <!-- ABA AVULSOS: GASTOS FORA DOS FIXOS -->
+    <section id="tab-extras" class="tab-panel hidden space-y-4">
+      <form id="extraForm" class="bg-[#161f33] border border-[#25314d] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 id="extraFormTitle" class="text-base sm:text-lg font-bold text-white">Lançar gasto avulso</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Gastos por fora (não são contas fixas). Somam no mês pela data informada.</p>
+        </div>
+        <input type="hidden" id="extraId">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="extraDesc" type="text" maxlength="80" required placeholder="Descrição (ex: Mercado, Uber)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-3 text-base text-white focus:outline-none focus:border-indigo-500">
+          <input id="extraAmount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="Valor (R$)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-3 text-base text-white focus:outline-none focus:border-indigo-500">
+          <input id="extraDate" type="date" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-3 text-base text-white focus:outline-none focus:border-indigo-500">
+          <select id="extraCategory" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-3 text-base text-white focus:outline-none focus:border-indigo-500"></select>
+          <select id="extraOwner" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-3 text-base text-white focus:outline-none focus:border-indigo-500 sm:col-span-2">
+            <option value="Jhony">Jhony</option>
+            <option value="Nicole">Nicole</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" id="extraSubmitBtn" class="flex-1 bg-indigo-500 hover:bg-indigo-400 text-white font-bold rounded-xl py-3 transition">Adicionar gasto</button>
+          <button type="button" id="extraCancelBtn" class="hidden px-4 bg-slate-800 text-slate-200 rounded-xl font-semibold">Cancelar</button>
+        </div>
+      </form>
+      <div class="bg-[#161f33] border border-[#25314d] rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-white">Avulsos de <span id="extraMonthLabel"></span></h2>
+          <span id="extraMonthTotal" class="text-sm font-extrabold text-orange-300"></span>
+        </div>
+        <div id="extraList" class="space-y-2"></div>
+      </div>
+    </section>
+
     <!-- ABA 2: DASHBOARD INTERATIVO (MENSAL, ANUAL, JHONY VS NICOLE) -->
     <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+      <div id="extrasDashboardCard" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
       <!-- Cards Comparativos Jhony vs Nicole (Mês + Acumulado Anual) -->
       <div id="coupleComparisonGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
@@ -679,6 +716,8 @@
         categories: Object.keys(CATEGORY_META),
         customCategoryColors: {},
         debts: createInitialDebts(),
+        // Gastos avulsos: { id, date: 'YYYY-MM-DD', description, amount, owner, category }
+        extras: [],
         // Estrutura: payments[yearMonth][debtId] = { paid: boolean, amount: number, paidAt: string|null }
         payments: {}
       };
@@ -702,6 +741,7 @@
             ? Array.from(new Set([...fallback.categories, ...parsed.categories]))
             : fallback.categories,
           debts: Array.isArray(parsed.debts) ? parsed.debts : fallback.debts,
+          extras: Array.isArray(parsed.extras) ? parsed.extras : [],
           payments: parsed.payments && typeof parsed.payments === 'object' ? parsed.payments : {}
         };
       } catch (err) {
@@ -950,6 +990,7 @@
             .replace('.', ''),
           jhony,
           nicole,
+          extras: sumExtras(getExtrasForMonth(ym)).total,
           total
         };
       });
@@ -962,6 +1003,149 @@
         yearByCategory,
         monthlySeries
       };
+    }
+
+    // =========================================================================
+    // GASTOS AVULSOS
+    // =========================================================================
+    const EXTRA_CATEGORIES = ['Alimentação', 'Transporte', 'Lazer', 'Compras', 'Saúde', 'Outros'];
+
+    function getExtrasForMonth(ym) {
+      return state.extras
+        .filter(e => typeof e.date === 'string' && e.date.slice(0, 7) === ym)
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function sumExtras(list) {
+      return list.reduce((acc, e) => {
+        const v = Number(e.amount) || 0;
+        acc.total += v;
+        if (e.owner === 'Jhony') acc.jhony += v;
+        if (e.owner === 'Nicole') acc.nicole += v;
+        return acc;
+      }, { total: 0, jhony: 0, nicole: 0 });
+    }
+
+    function computeExtrasMonth(ym) {
+      const list = getExtrasForMonth(ym);
+      return { list, ...sumExtras(list) };
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function resetExtraForm() {
+      document.getElementById('extraForm').reset();
+      document.getElementById('extraId').value = '';
+      const cur = getCurrentYearMonth();
+      document.getElementById('extraDate').value = state.selectedMonth === cur ? todayISO() : `${state.selectedMonth}-01`;
+      document.getElementById('extraFormTitle').textContent = 'Lançar gasto avulso';
+      document.getElementById('extraSubmitBtn').textContent = 'Adicionar gasto';
+      document.getElementById('extraCancelBtn').classList.add('hidden');
+    }
+
+    function renderExtrasTab() {
+      const sel = document.getElementById('extraCategory');
+      if (!sel.options.length) {
+        sel.innerHTML = EXTRA_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        resetExtraForm();
+      }
+      const m = computeExtrasMonth(state.selectedMonth);
+      document.getElementById('extraMonthLabel').textContent = formatMonthLabel(state.selectedMonth);
+      document.getElementById('extraMonthTotal').textContent = formatBRL(m.total);
+      document.getElementById('extraList').innerHTML = m.list.length
+        ? m.list.map(e => {
+            const [y, mo, d] = e.date.split('-');
+            return `
+          <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-semibold text-white truncate">${escapeHtml(e.description)}</div>
+              <div class="text-[11px] text-slate-400">${d}/${mo}/${y} · ${escapeHtml(e.category || 'Outros')} · ${escapeHtml(e.owner)}</div>
+            </div>
+            <div class="text-sm font-extrabold text-orange-300">${formatBRL(Number(e.amount) || 0)}</div>
+            <button data-extra-edit="${escapeHtml(e.id)}" class="p-2 text-slate-300 hover:text-white" aria-label="Editar"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button data-extra-del="${escapeHtml(e.id)}" class="p-2 text-rose-400 hover:text-rose-300" aria-label="Excluir"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>`;
+          }).join('')
+        : '<p class="text-xs text-slate-400 text-center py-6">Nenhum gasto avulso neste mês.</p>';
+    }
+
+    function renderExtrasDashboard() {
+      const m = computeExtrasMonth(state.selectedMonth);
+      const fixed = computeMonthMetrics(state.selectedMonth, 'ALL');
+      const yearStr = state.selectedMonth.split('-')[0];
+      const yearExtras = sumExtras(state.extras.filter(e => String(e.date).slice(0, 4) === yearStr));
+      document.getElementById('extrasDashboardCard').innerHTML = `
+        <div class="bg-[#161f33] border border-[#25314d] rounded-2xl p-4">
+          <span class="text-[11px] text-slate-400 block">Fixos pagos · ${escapeHtml(formatMonthLabel(state.selectedMonth))}</span>
+          <span class="text-xl font-extrabold text-emerald-400">${formatBRL(fixed.totalPaid)}</span>
+        </div>
+        <div class="bg-[#161f33] border border-orange-500/40 rounded-2xl p-4">
+          <span class="text-[11px] text-slate-400 block">Avulsos (por fora) no mês</span>
+          <span class="text-xl font-extrabold text-orange-300">${formatBRL(m.total)}</span>
+          <span class="text-[11px] text-slate-400 block">Jhony ${formatBRL(m.jhony)} · Nicole ${formatBRL(m.nicole)} · Ano ${escapeHtml(yearStr)}: ${formatBRL(yearExtras.total)}</span>
+        </div>
+        <div class="bg-[#161f33] border border-[#25314d] rounded-2xl p-4">
+          <span class="text-[11px] text-slate-400 block">Total do mês (fixos + avulsos)</span>
+          <span class="text-xl font-extrabold text-white">${formatBRL(fixed.totalPaid + m.total)}</span>
+        </div>`;
+    }
+
+    function submitExtraForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('extraId').value;
+      const amount = Number(document.getElementById('extraAmount').value);
+      const description = document.getElementById('extraDesc').value.trim();
+      const date = document.getElementById('extraDate').value;
+      if (!description || !date || !(amount > 0)) {
+        showToast('Preencha descrição, valor e data.', 'error');
+        return;
+      }
+      const item = {
+        id: id || `ex_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        description,
+        amount: Math.round(amount * 100) / 100,
+        date,
+        owner: document.getElementById('extraOwner').value,
+        category: document.getElementById('extraCategory').value
+      };
+      const idx = state.extras.findIndex(x => x.id === id);
+      if (id && idx >= 0) state.extras[idx] = item; else state.extras.push(item);
+      state.selectedMonth = date.slice(0, 7);
+      saveState();
+      resetExtraForm();
+      renderAll();
+      showToast(id ? 'Gasto avulso atualizado!' : 'Gasto avulso lançado!', 'success');
+    }
+
+    function bindExtrasEvents() {
+      document.getElementById('extraForm').addEventListener('submit', submitExtraForm);
+      document.getElementById('extraCancelBtn').addEventListener('click', resetExtraForm);
+      document.getElementById('extraList').addEventListener('click', ev => {
+        const editBtn = ev.target.closest('[data-extra-edit]');
+        const delBtn = ev.target.closest('[data-extra-del]');
+        if (editBtn) {
+          const x = state.extras.find(i => i.id === editBtn.dataset.extraEdit);
+          if (!x) return;
+          document.getElementById('extraId').value = x.id;
+          document.getElementById('extraDesc').value = x.description;
+          document.getElementById('extraAmount').value = x.amount;
+          document.getElementById('extraDate').value = x.date;
+          document.getElementById('extraCategory').value = x.category || 'Outros';
+          document.getElementById('extraOwner').value = x.owner;
+          document.getElementById('extraFormTitle').textContent = 'Editar gasto avulso';
+          document.getElementById('extraSubmitBtn').textContent = 'Salvar alterações';
+          document.getElementById('extraCancelBtn').classList.remove('hidden');
+          document.getElementById('extraForm').scrollIntoView({ behavior: 'smooth' });
+        } else if (delBtn && confirm('Excluir este gasto avulso?')) {
+          state.extras = state.extras.filter(i => i.id !== delBtn.dataset.extraDel);
+          saveState();
+          renderAll();
+          showToast('Gasto avulso excluído.', 'success');
+        }
+      });
     }
 
     // =========================================================================
@@ -981,7 +1165,8 @@
 
       renderQuickSummaryStrip();
       renderChecklistTab();
-      renderDashboardTab();
+      renderExtrasTab();
+      renderExtrasDashboard();
       renderCategoriesAnnualTab();
       renderClosedDebtsTab();
 
@@ -1096,6 +1281,15 @@
           </div>
           <div class="mt-1.5 text-lg sm:text-2xl font-extrabold text-white">${formatBRL(m.nicolePaid)}</div>
           <p class="mt-1.5 text-[11px] text-slate-400 truncate">Previsto: ${formatBRL(m.nicoleExpected)}</p>
+        </div>
+
+        <div class="col-span-2 lg:col-span-1 bg-[#161f33] border border-orange-500/40 rounded-2xl p-3.5 sm:p-4">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-orange-300">Avulsos</span>
+            <span class="text-slate-400 text-[11px]">No mês</span>
+          </div>
+          <div class="mt-1.5 text-lg sm:text-2xl font-extrabold text-white">${formatBRL(computeExtrasMonth(state.selectedMonth).total)}</div>
+          <p class="mt-1.5 text-[11px] text-slate-400 truncate">Fixos + avulsos: ${formatBRL(m.totalPaid + computeExtrasMonth(state.selectedMonth).total)}</p>
         </div>
       `;
     }
@@ -1417,6 +1611,12 @@
               data: yearMetrics.monthlySeries.map(mItem => mItem.nicole),
               backgroundColor: '#f472b6',
               borderRadius: 6
+            },
+            {
+              label: 'Avulsos',
+              data: yearMetrics.monthlySeries.map(mItem => mItem.extras),
+              backgroundColor: '#fb923c',
+              borderRadius: 6
             }
           ]
         },
@@ -1733,6 +1933,7 @@
           state = {
             ...base,
             ...incoming,
+            extras: Array.isArray(incoming.extras) ? incoming.extras : [],
             categories: Array.isArray(incoming.categories) && incoming.categories.length > 0
               ? Array.from(new Set([...base.categories, ...incoming.categories]))
               : base.categories
@@ -1958,6 +2159,7 @@
       });
 
       // Abas de navegação
+      bindExtrasEvents();
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeTab = btn.dataset.tab;
